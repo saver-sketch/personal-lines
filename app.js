@@ -335,9 +335,12 @@
     save();
     go('run');
   }
+  // drop questions that no longer exist after a content update
+  const cleanExam = (ex) => { ex.ids = ex.ids.filter((id) => Q.has(id)); ex.i = clamp(ex.i, 0, Math.max(0, ex.ids.length - 1)); };
   function finishExam() {
     const ex = S.exam;
     if (!ex) return;
+    cleanExam(ex);
     const sec = {};
     const units = {};
     const wrong = [];
@@ -582,6 +585,7 @@
     const step = ses.steps[ses.i];
     if (step.t === 'l') {
       const u = U.get(step.u);
+      if (!u) { ses.i++; save(); return vStudy(); }
       return `<div class="wrap focus">${head}
         <div class="qmeta"><span class="badge gold">${t('readFirst')}</span></div>
         <h1 style="font-size:1.3rem">${esc(uName(u))}</h1><p class="muted" dir="${odir()}" style="text-align:${side()}">${esc(uOther(u))}</p>
@@ -642,6 +646,8 @@
   function vRun() {
     const ex = S.exam;
     if (!ex) return vExam();
+    cleanExam(ex);
+    if (!ex.ids.length) { S.exam = null; save(); return vExam(); }
     const n = ex.ids.length;
     const answered = Object.keys(ex.ans).length;
     const timer = `<span class="timer ${ex.left < 300 ? 'low' : ''}" id="timer">${clock(ex.left)}</span>`;
